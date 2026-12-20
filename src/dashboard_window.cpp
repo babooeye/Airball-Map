@@ -7,6 +7,7 @@
 #include <QPainter>
 #include <QPaintEvent>
 #include <QSizePolicy>
+#include <QTimer>
 #include <QStringList>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -46,6 +47,13 @@ public:
         setMinimumHeight(270);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setStyleSheet("QFrame{background:#0A1420;border:1px solid #223246;border-radius:16px;}");
+        auto* timer = new QTimer(this);
+        timer->setInterval(45);
+        QObject::connect(timer, &QTimer::timeout, this, [this] {
+            pingPhase_ = (pingPhase_ + 1) % 40;
+            update();
+        });
+        timer->start();
     }
 
 protected:
@@ -53,33 +61,102 @@ protected:
         QFrame::paintEvent(event);
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        const QRect area = rect().adjusted(18, 18, -18, -18);
+        const QRect area = rect().adjusted(14, 14, -14, -14);
         p.setPen(QPen(QColor("#152538"), 1));
         for (int x = area.left(); x < area.right(); x += 28)
             p.drawLine(x, area.top(), x, area.bottom());
         for (int y = area.top(); y < area.bottom(); y += 28)
             p.drawLine(area.left(), y, area.right(), y);
 
+        const QPoint you(width() / 2, height() / 2 + 9);
+        const int radius = qMin(width(), height()) / 2 - 28;
         p.setPen(QPen(QColor("#30445B"), 1, Qt::DashLine));
-        p.drawEllipse(QPoint(width()/2, height()/2), 54, 54);
-        p.drawEllipse(QPoint(width()/2, height()/2), 104, 104);
-        p.drawLine(width()/2 - 120, height()/2, width()/2 + 120, height()/2);
-        p.drawLine(width()/2, height()/2 - 120, width()/2, height()/2 + 120);
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(you, radius / 2, radius / 2);
+        p.drawEllipse(you, radius, radius);
+        p.drawLine(you.x() - radius, you.y(), you.x() + radius, you.y());
+        p.drawLine(you.x(), you.y() - radius, you.x(), you.y() + radius);
 
-        p.setPen(QColor("#E7EEF7"));
-        QFont font = p.font();
-        font.setBold(true);
-        font.setPointSize(13);
-        p.setFont(font);
-        p.drawText(QRect(0, height()/2 - 22, width(), 28),
-                   Qt::AlignCenter, "NO LIVE MAP FEED");
+        QFont small = p.font();
+        small.setPointSize(8);
+        small.setBold(true);
+        p.setFont(small);
         p.setPen(QColor("#7F93A9"));
-        font.setBold(false);
-        font.setPointSize(10);
-        p.setFont(font);
-        p.drawText(QRect(0, height()/2 + 8, width(), 24),
-                   Qt::AlignCenter, "Connect mapper and aircraft telemetry to populate this view");
+        p.drawText(QRect(you.x() - 12, 8, 24, 16), Qt::AlignCenter, "N");
+
+        // Sample nearby detections are deliberately illustrative until a live feed is connected.
+        const auto objectMarker = [&p](const QPoint& point, const QString& glyph,
+                                      const QString& name, const QColor& color) {
+            p.setPen(QPen(color, 1.5));
+            p.setBrush(QColor(color.red(), color.green(), color.blue(), 34));
+            p.drawEllipse(point, 9, 9);
+            p.setPen(color);
+            QFont iconFont = p.font();
+            iconFont.setBold(true);
+            iconFont.setPointSize(8);
+            p.setFont(iconFont);
+            p.drawText(QRect(point.x() - 8, point.y() - 8, 16, 16),
+                       Qt::AlignCenter, glyph);
+            p.setPen(QColor("#D7E1EC"));
+            QFont labelFont = p.font();
+            labelFont.setPointSize(8);
+            labelFont.setBold(false);
+            p.setFont(labelFont);
+            p.drawText(point.x() - 28, point.y() + 23, name);
+        };
+
+        objectMarker(QPoint(you.x() - radius * 0.62, you.y() - radius * 0.48),
+                     "C", "CAR", QColor("#D9B45B"));
+        objectMarker(QPoint(you.x() - radius * 0.62, you.y() + radius * 0.10),
+                     "D", "DUCK", QColor("#77C78A"));
+        objectMarker(QPoint(you.x() + radius * 0.03, you.y() + radius * 0.72),
+                     "J", "JERRY", QColor("#A998E8"));
+
+        // The drone is a separate orange marker. Expanding rings show its scan ping.
+        const QPoint drone(you.x() + radius * 0.60, you.y() - radius * 0.42);
+        p.setPen(QPen(QColor(242, 138, 50, 125), 1, Qt::DashLine));
+        p.setBrush(Qt::NoBrush);
+        p.drawLine(you, drone);
+        for (int ring = 0; ring < 2; ++ring) {
+            const int phase = (pingPhase_ + ring * 20) % 40;
+            const qreal progress = static_cast<qreal>(phase) / 39.0;
+            QColor ping(242, 138, 50, static_cast<int>(180 * (1.0 - progress)));
+            p.setPen(QPen(ping, 2));
+            p.drawEllipse(drone, 10 + static_cast<int>(progress * 27),
+                          10 + static_cast<int>(progress * 27));
+        }
+        p.setPen(QPen(QColor("#F28A32"), 2));
+        p.setBrush(QColor("#F28A32"));
+        p.drawEllipse(drone, 8, 8);
+        p.setPen(QPen(QColor("#FFF2E5"), 1.5));
+        p.drawLine(drone.x() - 13, drone.y(), drone.x() + 13, drone.y());
+        p.drawLine(drone.x(), drone.y() - 13, drone.x(), drone.y() + 13);
+        p.setPen(QColor("#F6A45D"));
+        QFont droneFont = p.font();
+        droneFont.setBold(true);
+        droneFont.setPointSize(8);
+        p.setFont(droneFont);
+        p.drawText(drone.x() - 38, drone.y() - 17, "DRONE");
+        p.drawText(drone.x() - 38, drone.y() + 29, "SCANNING");
+
+        p.setPen(QPen(QColor("#63B5F5"), 2));
+        p.setBrush(QColor("#123B5B"));
+        p.drawEllipse(you, 10, 10);
+        p.setPen(QColor("#EAF4FD"));
+        p.drawText(QRect(you.x() - 19, you.y() + 15, 38, 15),
+                   Qt::AlignCenter, "YOU");
+
+        p.setPen(QColor("#71859B"));
+        QFont footer = p.font();
+        footer.setPointSize(8);
+        footer.setBold(false);
+        p.setFont(footer);
+        p.drawText(QRect(10, height() - 25, width() - 20, 16),
+                   Qt::AlignCenter, "ILLUSTRATIVE RADAR  •  LIVE FEED NOT CONNECTED");
     }
+
+private:
+    int pingPhase_{0};
 };
 
 QFrame* make_section(const QString& title, QWidget* content) {
@@ -143,7 +220,7 @@ DashboardWindow::DashboardWindow(QWidget* parent) : QMainWindow(parent) {
     auto* header = new QHBoxLayout;
     auto* titles = new QVBoxLayout;
     titles->addWidget(make_label("Dock overview", "color:#F1F5F9;font-size:25px;font-weight:800;"));
-    titles->addWidget(make_label("Drone launch, sensor mapping and wearable status", "color:#8294A8;font-size:12px;"));
+    titles->addWidget(make_label("One drone · person-centered radar · proximity awareness", "color:#8294A8;font-size:12px;"));
     header->addLayout(titles);
     header->addStretch();
     header->addWidget(make_label("●  SIMULATION / NO DEVICE",
@@ -188,7 +265,7 @@ DashboardWindow::DashboardWindow(QWidget* parent) : QMainWindow(parent) {
 
     auto* lower = new QHBoxLayout;
     auto* map = new MapPreview;
-    lower->addWidget(make_section("LIVE MINIMAP", map), 3);
+    lower->addWidget(make_section("PERSON-CENTERED RADAR", map), 3);
 
     auto* sequenceContent = new QWidget;
     auto* sequence = new QVBoxLayout(sequenceContent);
