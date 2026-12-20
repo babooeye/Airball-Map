@@ -1,4 +1,5 @@
 #include <QApplication>
+#include <QHBoxLayout>
 #include <QFrame>
 #include <QGridLayout>
 #include <QLabel>
@@ -123,9 +124,33 @@ int main(int argc, char* argv[]) {
     overlay->addWidget(viewStatus, 0, 0, Qt::AlignCenter);
     auto* radar = new CornerRadar;
     overlay->addWidget(radar, 0, 0, Qt::AlignTop | Qt::AlignRight);
+
+    auto* alert = new QFrame;
+    alert->setStyleSheet(
+        "QFrame{background:rgba(59,37,21,245);border:1px solid #C08038;border-radius:12px;}"
+        "QLabel{background:transparent;}");
+    auto* alertLayout = new QHBoxLayout(alert);
+    alertLayout->setContentsMargins(14, 9, 14, 9);
+    alertLayout->setSpacing(10);
+    auto* warning = new QLabel("⚠");
+    warning->setStyleSheet("color:#FFC15B;font-size:22px;font-weight:900;");
+    alertLayout->addWidget(warning);
+    auto* alertText = new QVBoxLayout;
+    alertText->setSpacing(2);
+    auto* alertTitle = new QLabel("DUSTIN APPROACHING");
+    alertTitle->setStyleSheet("color:#FFF0D8;font-size:13px;font-weight:900;letter-spacing:1px;");
+    alertText->addWidget(alertTitle);
+    auto* alertAction = new QLabel("SEEK COVER  ·  SIMULATED ALERT");
+    alertAction->setStyleSheet("color:#FFC15B;font-size:10px;font-weight:900;letter-spacing:1px;");
+    alertText->addWidget(alertAction);
+    alertLayout->addLayout(alertText, 1);
+    auto* demoTag = new QLabel("DEMO");
+    demoTag->setStyleSheet("color:#FFD99B;font-size:9px;font-weight:900;border:1px solid #8E5B2D;border-radius:6px;padding:5px;");
+    alertLayout->addWidget(demoTag);
+    overlay->addWidget(alert, 1, 0, Qt::AlignBottom);
     layout->addWidget(field, 1);
 
-    auto* footer = new QLabel("The corner radar centers on you. The orange drone marker pulses while scanning; other markers are illustrative until a live, timestamped feed is connected.");
+    auto* footer = new QLabel("The corner radar centers on you. The orange drone marker pulses while scanning. The alert above is an example only; live alerts require fresh, verified sensor data.");
     footer->setWordWrap(true);
     footer->setStyleSheet("color:#8498AD;font-size:12px;padding-top:12px;");
     layout->addWidget(footer);
