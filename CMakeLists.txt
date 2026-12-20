@@ -26,6 +26,20 @@ target_link_libraries(airball_drone PRIVATE airball_core)
 add_executable(airball_glasses src/glasses_main.cpp)
 target_link_libraries(airball_glasses PRIVATE airball_core)
 
+# Optional graphical applications. Core builds do not require Qt.
+find_package(Qt6 COMPONENTS Widgets QUIET)
+if(Qt6_FOUND)
+    add_executable(airball_console
+        src/gui_main.cpp
+        src/dashboard_window.cpp
+    )
+    target_link_libraries(airball_console PRIVATE airball_core Qt6::Widgets)
+    target_include_directories(airball_console PRIVATE include)
+
+    add_executable(airball_glasses_preview src/glasses_gui_main.cpp)
+    target_link_libraries(airball_glasses_preview PRIVATE Qt6::Widgets)
+endif()
+
 enable_testing()
 add_executable(airball_tests tests/dock_state_machine_tests.cpp)
 target_link_libraries(airball_tests PRIVATE airball_core)
