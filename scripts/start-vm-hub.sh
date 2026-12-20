@@ -3,8 +3,10 @@ set -eu
 
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 REPO_ROOT="$(dirname "$SCRIPT_DIR")"
-if [ -n "$1" ]; then PORT="$1"; else PORT=47821; fi
-if [ -n "$2" ]; then SCENARIO="$2"; else SCENARIO=calm; fi
+PORT=47821
+SCENARIO=calm
+if [ "$#" -ge 1 ]; then PORT="$1"; fi
+if [ "$#" -ge 2 ]; then SCENARIO="$2"; fi
 HUB="$REPO_ROOT/build/airball_hub"
 
 if [ ! -x "$HUB" ]; then
