@@ -177,6 +177,8 @@ int main(int argc, char* argv[]) {
     std::size_t target_index = 1;
     float battery = 100.0F;
     std::uint64_t sequence = 0;
+    const std::string source_session = std::to_string(now_ms()) + "-" +
+        std::to_string(std::chrono::steady_clock::now().time_since_epoch().count());
     std::uint64_t last_warning_ms = 0;
     const auto start = std::chrono::steady_clock::now();
 
@@ -219,7 +221,8 @@ int main(int argc, char* argv[]) {
         ++sequence;
 
         const std::string json =
-            "{\"mode\":\"SIMULATION\",\"source_seq\":" + std::to_string(sequence) +
+            "{\"mode\":\"SIMULATION\",\"source_session\":\"" + source_session +
+            "\",\"source_seq\":" + std::to_string(sequence) +
             ",\"source_timestamp_ms\":" + std::to_string(source_time) +
             ",\"x_m\":" + number(x) +
             ",\"y_m\":" + number(y) +
