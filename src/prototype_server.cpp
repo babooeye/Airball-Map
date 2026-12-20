@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <charconv>
+#include <cctype>
 #include <cerrno>
 #include <csignal>
 #include <cstdint>
@@ -102,6 +104,7 @@ std::string state_json(const PrototypeSnapshot& state) {
         << ",\"scanning\":" << (state.drone_scanning ? "true" : "false")
         << ",\"source_connected\":" << (state.drone_source_connected ? "true" : "false")
         << ",\"feed_age_ms\":" << state.drone_feed_age_ms
+        << ",\"source_seq\":" << state.drone_source_sequence
         << ",\"mission\":\"" << json_escape(state.drone_mission) << "\"},"
         << "\"tracking\":{\"active\":" << (state.tracking_active ? "true" : "false")
         << ",\"authorized\":" << (state.tracking_authorized ? "true" : "false")
@@ -186,6 +189,25 @@ bool extract_json_number(const std::string& body, const std::string& key, double
     }
 }
 
+bool extract_json_uint64(const std::string& body, const std::string& key, std::uint64_t& value) {
+    const std::string needle = "\"" + key + "\"";
+    const auto key_pos = body.find(needle);
+    if (key_pos == std::string::npos) return false;
+    const auto colon = body.find(':', key_pos + needle.size());
+    if (colon == std::string::npos) return false;
+    const auto start = body.find_first_not_of(" \t\r\n", colon + 1);
+    if (start == std::string::npos || body[start] < '0' || body[start] > '9') return false;
+    const char* first = body.data() + start;
+    const char* last = body.data() + body.size();
+    std::uint64_t parsed = 0;
+    const auto result = std::from_chars(first, last, parsed);
+    if (result.ec != std::errc{} || result.ptr == first) return false;
+    const auto end = static_cast<std::size_t>(result.ptr - body.data());
+    if (end < body.size() && body.find_first_not_of(" \t\r\n,}]", end) == end) return false;
+    value = parsed;
+    return true;
+}
+
 bool extract_json_bool(const std::string& body, const std::string& key, bool& value) {
     const std::string needle = "\"" + key + "\"";
     const auto key_pos = body.find(needle);
@@ -206,11 +228,15 @@ struct HttpRequest {
 };
 
 bool receive_request(NativeSocket client, HttpRequest& request) {
+    constexpr std::size_t kMaxHeaderBytes = 16U * 1024U;
+    constexpr std::size_t kMaxBodyBytes = 32U * 1024U;
     std::string raw;
     char buffer[4096];
     std::size_t header_end = std::string::npos;
-    std::size_t content_length = 0;
-    while (raw.size() < 65536) {
+
+    // Bound header reads so incomplete requests cannot grow without limit.
+    while (header_end == std::string::npos) {
+        if (raw.size() >= kMaxHeaderBytes) return false;
 #ifdef _WIN32
         const int count = recv(client, buffer, static_cast<int>(sizeof(buffer)), 0);
 #else
@@ -219,31 +245,68 @@ bool receive_request(NativeSocket client, HttpRequest& request) {
         if (count <= 0) return false;
         raw.append(buffer, static_cast<std::size_t>(count));
         header_end = raw.find("\r\n\r\n");
-        if (header_end != std::string::npos) {
-            const std::string headers = raw.substr(0, header_end);
-            const auto marker = headers.find("Content-Length:");
-            if (marker != std::string::npos) {
-                const auto value_start = marker + std::string("Content-Length:").size();
-                try { content_length = static_cast<std::size_t>(std::stoul(headers.substr(value_start))); }
-                catch (...) { return false; }
-            }
-            if (content_length > 32768) return false;
-            if (raw.size() >= header_end + 4 + content_length) break;
-        }
+        if (header_end != std::string::npos && header_end > kMaxHeaderBytes) return false;
     }
-    if (header_end == std::string::npos) return false;
 
     const auto first_line_end = raw.find("\r\n");
-    if (first_line_end == std::string::npos) return false;
+    if (first_line_end == std::string::npos || first_line_end > header_end) return false;
     std::istringstream first(raw.substr(0, first_line_end));
-    std::string target, version;
-    if (!(first >> request.method >> target >> version)) return false;
+    std::string target, version, extra;
+    if (!(first >> request.method >> target >> version) || (first >> extra)) return false;
+    if ((version != "HTTP/1.1" && version != "HTTP/1.0") ||
+        target.empty() || target.front() != '/') return false;
+
+    bool has_content_length = false;
+    std::size_t content_length = 0;
+    std::istringstream headers(raw.substr(first_line_end + 2,
+                                          header_end - first_line_end - 2));
+    std::string line;
+    while (std::getline(headers, line)) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.empty()) continue;
+        const auto colon = line.find(':');
+        if (colon == std::string::npos || colon == 0) return false;
+        std::string name = line.substr(0, colon);
+        std::transform(name.begin(), name.end(), name.begin(),
+            [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+        const auto value_start = line.find_first_not_of(" \t", colon + 1);
+        const std::string value = value_start == std::string::npos
+            ? std::string{} : line.substr(value_start);
+
+        if (name == "content-length") {
+            if (has_content_length || value.empty()) return false;
+            const char* begin = value.data();
+            const char* finish = value.data() + value.size();
+            const auto parsed = std::from_chars(begin, finish, content_length);
+            if (parsed.ec != std::errc{} || parsed.ptr != finish ||
+                content_length > kMaxBodyBytes) return false;
+            has_content_length = true;
+        } else if (name == "transfer-encoding") {
+            std::string encoding = value;
+            std::transform(encoding.begin(), encoding.end(), encoding.begin(),
+                [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+            if (encoding != "identity") return false; // Chunked requests are unsupported.
+        }
+    }
+
+    if (request.method == "POST" && !has_content_length) return false;
+    const std::size_t body_start = header_end + 4;
+    const std::size_t expected_size = body_start + content_length;
+    while (raw.size() < expected_size) {
+#ifdef _WIN32
+        const int count = recv(client, buffer, static_cast<int>(sizeof(buffer)), 0);
+#else
+        const auto count = recv(client, buffer, sizeof(buffer), 0);
+#endif
+        if (count <= 0) return false;
+        raw.append(buffer, static_cast<std::size_t>(count));
+    }
+
     const auto query = target.find('?');
     request.path = target.substr(0, query);
-    request.body = raw.substr(header_end + 4, content_length);
+    request.body = raw.substr(body_start, content_length);
     return true;
 }
-
 bool send_all(NativeSocket client, const std::string& data) {
     std::size_t sent = 0;
     while (sent < data.size()) {
@@ -308,6 +371,20 @@ bool serve_asset(NativeSocket client, const std::string& path, const std::string
     return true;
 }
 
+void configure_client_socket(NativeSocket client) {
+#ifdef _WIN32
+    const DWORD timeout_ms = 3000;
+    setsockopt(client, SOL_SOCKET, SO_RCVTIMEO,
+               reinterpret_cast<const char*>(&timeout_ms), sizeof(timeout_ms));
+    setsockopt(client, SOL_SOCKET, SO_SNDTIMEO,
+               reinterpret_cast<const char*>(&timeout_ms), sizeof(timeout_ms));
+#else
+    const timeval timeout{3, 0};
+    setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+    setsockopt(client, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
+#endif
+}
+
 void handle_request(NativeSocket client, const std::string& web_root,
                     PrototypeSimulation& simulation) {
     HttpRequest request;
@@ -331,10 +408,12 @@ void handle_request(NativeSocket client, const std::string& web_root,
             return;
         }
 
-        double x = 0, y = 0, altitude = 0, heading = 0, speed = 0, battery = 0, source_time = 0;
+        double x = 0, y = 0, altitude = 0, heading = 0, speed = 0, battery = 0;
+        std::uint64_t source_sequence = 0, source_time = 0;
         bool scanning = false;
         const std::string mode = extract_json_string(request.body, "mode");
         const std::string mission = extract_json_string(request.body, "mission");
+        const std::string source_session = extract_json_string(request.body, "source_session");
         const bool valid =
             mode == "SIMULATION" &&
             extract_json_number(request.body, "x_m", x) &&
@@ -343,15 +422,16 @@ void handle_request(NativeSocket client, const std::string& web_root,
             extract_json_number(request.body, "heading_deg", heading) &&
             extract_json_number(request.body, "speed_mps", speed) &&
             extract_json_number(request.body, "battery_pct", battery) &&
-            extract_json_number(request.body, "source_timestamp_ms", source_time) &&
+            extract_json_uint64(request.body, "source_seq", source_sequence) &&
+            extract_json_uint64(request.body, "source_timestamp_ms", source_time) &&
             extract_json_bool(request.body, "scanning", scanning) &&
-            source_time > 0.0 && source_time < 9.0e15;
+            source_sequence > 0 && source_time > 0;
 
         const bool accepted = valid && simulation.ingest_drone_telemetry(
             static_cast<float>(x), static_cast<float>(y),
             static_cast<float>(altitude), static_cast<float>(heading),
             static_cast<float>(speed), static_cast<float>(battery),
-            scanning, mission, static_cast<std::uint64_t>(source_time));
+            scanning, mission, source_session, source_sequence, source_time);
 
         const std::string result = accepted
             ? "{\"ok\":true,\"message\":\"Simulated drone telemetry accepted.\"}"
@@ -518,6 +598,7 @@ int main(int argc, char* argv[]) {
             if (!g_running.load()) break;
             continue;
         }
+        configure_client_socket(client);
         std::thread([client, &simulation, web_root] {
             handle_request(client, web_root, simulation);
             close_socket(client);
