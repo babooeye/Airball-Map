@@ -88,7 +88,8 @@ void PrototypeSimulation::update_drone_link_locked() {
 bool PrototypeSimulation::ingest_drone_telemetry(
     float x_m, float y_m, float altitude_m, float heading_deg,
     float speed_mps, float battery_pct, bool scanning,
-    const std::string& mission, std::uint64_t source_timestamp_ms) {
+    const std::string& mission, const std::string& source_session,
+    std::uint64_t source_sequence, std::uint64_t source_timestamp_ms) {
     const auto finite = [](float value) { return std::isfinite(value); };
     if (!finite(x_m) || !finite(y_m) || !finite(altitude_m) ||
         !finite(heading_deg) || !finite(speed_mps) || !finite(battery_pct) ||
@@ -97,11 +98,28 @@ bool PrototypeSimulation::ingest_drone_telemetry(
         heading_deg < 0.0F || heading_deg >= 360.0F ||
         speed_mps < 0.0F || speed_mps > 25.0F ||
         battery_pct < 0.0F || battery_pct > 100.0F ||
-        mission.empty() || mission.size() > 48 || source_timestamp_ms == 0) {
+        mission.empty() || mission.size() > 48 || source_session.empty() ||
+        source_session.size() > 64 || source_sequence == 0 || source_timestamp_ms == 0 ||
+        !std::all_of(source_session.begin(), source_session.end(), [](unsigned char ch) {
+            return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                   (ch >= '0' && ch <= '9') || ch == '-' || ch == '_';
+        })) {
         return false;
     }
 
     std::lock_guard lock(mutex_);
+    // A new simulator process gets a new session ID and may start its sequence at 1.
+    // Within a session, duplicate and out-of-order packets are rejected.
+    if (source_timestamp_ms <= drone_source_timestamp_ms_) return false;
+    if (source_session == drone_source_session_ &&
+        source_sequence <= drone_source_sequence_) return false;
+    if (source_session != drone_source_session_) {
+        drone_source_session_ = source_session;
+        drone_source_sequence_ = 0;
+    }
+    drone_source_sequence_ = source_sequence;
+    drone_source_timestamp_ms_ = source_timestamp_ms;
+    state_.drone_source_sequence = source_sequence;
     state_.drone_x_m = x_m;
     state_.drone_y_m = y_m;
     state_.drone_altitude_m = altitude_m;
