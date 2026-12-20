@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(Threads REQUIRED)
+
 add_library(airball_core
     src/dock_state_machine.cpp
     src/status_lights.cpp
@@ -36,7 +38,7 @@ else()
 endif()
 
 add_executable(airball_hub src/prototype_server.cpp)
-target_link_libraries(airball_hub PRIVATE airball_prototype_core)
+target_link_libraries(airball_hub PRIVATE airball_prototype_core Threads::Threads)
 if(WIN32)
     target_link_libraries(airball_hub PRIVATE ws2_32)
 endif()
