@@ -6,7 +6,8 @@ The hardware is still being designed. Stable interfaces come first; board-specif
 
 ## Three programs
 
-- **airball_drone** runs on the aircraft companion computer. It will bridge autopilot telemetry, high-level mission requests, and sensor feeds. The autopilot remains responsible for stabilization and motor control.
+- **airball_drone** is the planned aircraft companion component. It will bridge autopilot telemetry, high-level mission requests, and sensor feeds. The autopilot remains responsible for stabilization and motor control.
+- **airball_drone_sim** is a desktop-only process for VM testing. It flies a deterministic field-grid path and publishes synthetic position/flight telemetry to the dock hub. It has no hardware or flight-control interfaces.
 - **airball_dock** runs on the backpack computer. It owns launch authorization, four-panel deployment/closure requests, status LEDs, front display, mapping pipeline coordination, and minimap forwarding.
 - **airball_glasses** runs on the glasses device. It will receive versioned minimap frames and render the wearer-centered corner radar, tracked-object labels, scan indicator, and alerts.
 
@@ -14,7 +15,7 @@ A separate companion computer utility is for software/firmware updates and conta
 
 ## Desktop / VM prototype
 
-The C++ `airball_hub` target hosts a deterministic synthetic simulation and serves the dock dashboard and glasses HUD as browser clients. Both views read the same snapshot API so they can be opened from separate VMs on an isolated LAN. The prototype is deliberately separated from the device programs: it does not send flight commands or connect to hardware. See `docs/VM_TESTING.md` and `docs/PROTOCOL.md`.
+The C++ `airball_hub` target hosts the dock-side simulation, receives telemetry from the independent `airball_drone_sim` process, and serves the dock dashboard and glasses HUD as browser clients. Both views read the same snapshot API so they can be opened from separate VMs on an isolated LAN. The prototype is deliberately separated from the device programs: it does not send flight commands or connect to hardware. See `docs/VM_TESTING.md` and `docs/PROTOCOL.md`.
 
 ## Dock workflow
 
