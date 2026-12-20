@@ -1,19 +1,23 @@
 # Airball-Map
 
-Airball-Map is an in-development drone, wearable dock computer, and AR-glasses mapping system.
+Airball-Map is an in-development drone, wearable backpack dock computer, and AR-glasses mapping system.
 
-This repository starts with a hardware-independent C++20 software foundation. Hardware is still being designed, so device-specific work belongs behind interfaces and is not assumed to exist yet.
+The earlier Go project is **behavioral reference material**, not a file-by-file translation requirement. This repository is a C++20 implementation organized around three device roles. Hardware is still evolving, so board-specific pins and vendor drivers are intentionally left behind adapters.
 
-## Components
+## Three components
 
-- **Drone interface:** communicates with a dedicated flight controller/autopilot. The application does not directly drive propeller motors.
-- **Backpack dock computer:** coordinates the folding-panel state machine, launch preflight checks, mapper readiness, LED status, and display status.
-- **Mapper:** accepts future LiDAR, thermal, and other sensor adapters and produces map frames.
-- **AR glasses link:** sends minimap frames through a replaceable transport interface.
+- **airball_drone** — aircraft-side companion scaffold for autopilot telemetry, mission status, and forwarding sensor feeds. Flight stabilization and motor control remain with a dedicated autopilot.
+- **airball_dock** — backpack computer scaffold for launch workflow coordination, four folding-panel status, status lighting, front display, mapper coordination, and glasses connection.
+- **airball_glasses** — AR client scaffold for receiving minimap frames and rendering tracked objects.
 
-## Current development status
+## Dock lighting
 
-The initial milestone is a simulation-first architecture and automated tests. No real flight, motor, panel actuator, or radio driver is included yet. Hardware integration must be separately implemented and verified.
+- Blue solid: packed / standby.
+- Orange flashing: launch workflow, panel movement, aircraft-clearance confirmation, and readiness validation.
+- Green solid: aircraft confirmed clear, panels closed and locked, mapper healthy, glasses connected, and minimap successfully streaming.
+- Red flashing: fault or safety interlock failure.
+
+The GUI uses an icon-first layout: prominent overall status, aircraft/dock/mapper/glasses cards, a minimap canvas, and a visual launch sequence. It is not a wall of telemetry rows.
 
 ## Build
 
@@ -25,16 +29,14 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-Run the simulation/demo:
+If Qt 6 Widgets is installed, CMake also builds `airball_console` and `airball_glasses_preview`. Without Qt, the core and component scaffolds still build.
 
-```sh
-./build/airball_demo
-```
+## Development status
 
-On Windows, run `build\Debug\airball_demo.exe` or `build\Release\airball_demo.exe` depending on the generator.
+This is an early software foundation. The application currently has no real flight-controller, LiDAR, thermal-camera, panel-actuator, LED-strip, display, wireless, or glasses SDK drivers. The GUI intentionally shows development/disconnected states rather than pretending hardware is present.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/SAFETY.md](docs/SAFETY.md), and [docs/HARDWARE_BRINGUP.md](docs/HARDWARE_BRINGUP.md).
+See `docs/ARCHITECTURE.md`, `docs/GUI.md`, `docs/SAFETY.md`, and `docs/HARDWARE_BRINGUP.md`.
 
-## Important safety boundary
+## Safety
 
-The software is not flight-certified. Launch requests are abstract requests to a flight-controller adapter; actual arming, motor output, geofencing, stabilization, and failsafe behavior must remain under a properly configured autopilot and be tested independently. Simulation is the default. Do not connect unverified code to live aircraft.
+This software is not flight-certified. Real flight control must remain under a separately configured autopilot with independently validated arming checks, stabilization, geofencing, and failsafes. Never connect unverified application code to live propellers.
