@@ -50,6 +50,7 @@ struct DockActions {
     PanelCommand panel_command{PanelCommand::None};
     FlightCommand flight_command{FlightCommand::None};
     bool launch_request_issued{false};
+    bool stop_panel_motion{false};
     std::string status_message;
 };
 
