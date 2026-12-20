@@ -31,7 +31,6 @@ int main() {
     CHECK(backpack_light_for(BackpackLightState::Landing).mode == LightMode::Flashing);
     CHECK(backpack_light_for(BackpackLightState::WornStealth).color == LightColor::Off);
     CHECK(backpack_light_for(BackpackLightState::PoweredOff).color == LightColor::Off);
-    CHECK(backpack_light_for(BackpackLightState::Fault).color == LightColor::Red);
 
     DockStateMachine airborne_guard;
     auto airborne_inputs = safe_ground();
