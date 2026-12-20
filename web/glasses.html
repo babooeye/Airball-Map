@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#050b12">
+  <title>Airball-Map · Glasses HUD</title><link rel="stylesheet" href="/style.css">
+  <script src="/radar.js" defer></script><script src="/glasses.js" defer></script>
+</head>
+<body class="glasses-page">
+  <header class="glasses-top"><a class="brand compact" href="/"><span class="brand-mark">A</span><span><strong>AIRBALL</strong><small>FIELD HUD</small></span></a><div class="connection-pill" id="connectionPill"><span class="live-dot"></span><span>CONNECTING</span></div></header>
+  <main class="field-view">
+    <div class="field-caption"><span class="rec-dot"></span> SIMULATED FIELD VIEW <span class="separator">/</span> CAMERA NOT CONNECTED</div>
+    <div class="field-horizon"></div><div class="view-center"><div class="center-reticle"></div><span>FIELD CAMERA FEED</span><small>Hardware video input is not connected</small></div>
+    <section class="glasses-radar"><div class="hud-radar-title"><span>NEARBY</span><span id="hudFeedState">SIM</span></div><canvas id="radarCanvas" aria-label="Corner radar with wearer at the center and orange scanning drone marker"></canvas><div class="hud-radar-footer">YOU · CENTER</div></section>
+    <section class="glasses-alert hidden" id="alertBanner" role="alert" aria-live="assertive"><div class="glasses-alert-icon">⚠</div><div><small>PROXIMITY WARNING · SIMULATED</small><strong id="alertTitle">DUSTIN APPROACHING</strong><span id="alertInstruction">SEEK COVER</span></div></section>
+    <div class="glasses-bottom"><span id="trackingStatus">NO CONTACT TRACKED</span><span id="feedAgeValue">FEED —</span><a href="/">DOCK CONSOLE ↗</a></div>
+  </main><div class="toast hidden" id="toast" role="status"></div>
+</body>
+</html>
