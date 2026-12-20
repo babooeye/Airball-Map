@@ -21,6 +21,12 @@ jobs:
         run: cmake --build build --config Release --parallel
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Check browser scripts
+        run: |
+          node --check web/app.js
+          node --check web/glasses.js
+          node --check web/radar.js
       - name: Package VM prototype
         run: cmake --install build --prefix package --config Release
       - name: Upload VM prototype
