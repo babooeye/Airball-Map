@@ -23,3 +23,14 @@ Solid green is a software readiness indication only. It requires confirmed aircr
 3. Test panel actuators with a dummy mass and an independent emergency stop.
 4. Test autopilot integration in its simulator/HIL environment.
 5. Conduct controlled field validation with qualified supervision and a documented test plan.
+
+
+## Backpack deployment and stealth requirements
+
+- The glasses are a separate wearable; do not treat them as part of the backpack enclosure.
+- A wear-detection signal must inhibit deployment and docking-bay movement. A sensor failure or ambiguous worn state must fail closed (no bay movement).
+- Setting the backpack down is not launch authorization. Launch and landing workflows require explicit operator confirmation and independent precondition checks.
+- During launch, do not close the enclosure until independent aircraft-clearance sensing confirms the drone has cleared the opening.
+- During recovery, do not close the enclosure until landing/capture and bay-clearance sensors confirm the drone is safely inside.
+- Any disagreement between sensors, loss of communications, or uncertain aircraft position stops enclosure movement and raises a HUD/diagnostic fault.
+- Underglow is informational only: green = systems online; solid orange = launch/landing primed; flashing orange = launch/landing active; off = worn stealth. It must never be used as evidence that a mechanical or flight safety condition is satisfied.
