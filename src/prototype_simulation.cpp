@@ -75,6 +75,13 @@ void PrototypeSimulation::tick() {
     std::lock_guard lock(mutex_);
     constexpr float dt = 0.10F; // 10 Hz demo update.
     ++state_.sequence;
+    if (state_.scenario == "stale") {
+        // Freeze the last known positions and keep their source timestamp old.
+        state_.feed_age_ms = 3200U;
+        state_.feed_stale = true;
+        update_alerts_locked();
+        return;
+    }
 
     for (auto& entity : state_.entities) {
         entity.x_m += entity.vx_mps * dt;
@@ -87,8 +94,8 @@ void PrototypeSimulation::tick() {
     state_.drone_x_m = 12.0F + std::sin(angle) * 1.8F;
     state_.drone_y_m = 9.0F + std::cos(angle) * 1.3F;
     state_.timestamp_ms = now_ms();
-    state_.feed_age_ms = state_.scenario == "stale" ? 3200U : 0U;
-    state_.feed_stale = state_.scenario == "stale";
+    state_.feed_age_ms = 0U;
+    state_.feed_stale = false;
     update_alerts_locked();
 }
 
@@ -118,6 +125,18 @@ bool PrototypeSimulation::set_scenario(const std::string& scenario) {
         dustin->vy_mps = 0.11F;
     } else if (scenario == "clear") {
         state_.entities.erase(dustin);
+    }
+
+    if (state_.tracking_active) {
+        const bool still_present = std::any_of(state_.entities.begin(), state_.entities.end(),
+            [this](const PrototypeEntity& entity) {
+                return entity.label == state_.tracked_contact && entity.consented_demo_contact;
+            });
+        if (!still_present) {
+            state_.tracked_contact.clear();
+            state_.tracking_active = false;
+            state_.tracking_authorized = false;
+        }
     }
 
     update_alerts_locked();
