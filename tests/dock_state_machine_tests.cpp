@@ -98,6 +98,7 @@ int main() {
     assert(dock.state() == DockState::Fault);
     assert(actions.panel_command == PanelCommand::None);
     assert(actions.flight_command == FlightCommand::None);
+    assert(actions.stop_panel_motion);
 
     std::cout << "All Airball-Map tests passed.\n";
     return 0;
