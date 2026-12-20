@@ -21,7 +21,18 @@ static DockInputs safe_ground() {
 }
 
 int main() {
-    // An aircraft already reported airborne must block ground deployment.
+    CHECK(backpack_light_for(BackpackLightState::SystemsOnline).color == LightColor::Green);
+    CHECK(backpack_light_for(BackpackLightState::SystemsOnline).mode == LightMode::Solid);
+    CHECK(backpack_light_for(BackpackLightState::LaunchPrimed).color == LightColor::Orange);
+    CHECK(backpack_light_for(BackpackLightState::LaunchPrimed).mode == LightMode::Solid);
+    CHECK(backpack_light_for(BackpackLightState::LandingPrimed).color == LightColor::Orange);
+    CHECK(backpack_light_for(BackpackLightState::LandingPrimed).mode == LightMode::Solid);
+    CHECK(backpack_light_for(BackpackLightState::Launching).mode == LightMode::Flashing);
+    CHECK(backpack_light_for(BackpackLightState::Landing).mode == LightMode::Flashing);
+    CHECK(backpack_light_for(BackpackLightState::WornStealth).color == LightColor::Off);
+    CHECK(backpack_light_for(BackpackLightState::PoweredOff).color == LightColor::Off);
+    CHECK(backpack_light_for(BackpackLightState::Fault).color == LightColor::Red);
+
     DockStateMachine airborne_guard;
     auto airborne_inputs = safe_ground();
     airborne_inputs.launch_button_pressed = true;
@@ -112,6 +123,6 @@ int main() {
     CHECK(actions.flight_command == FlightCommand::None);
     CHECK(actions.stop_panel_motion);
 
-    std::cout << "All Airball-Map tests passed.\n";
+    std::cout << "All Airball-Map tests passed.\\n";
     return 0;
 }
