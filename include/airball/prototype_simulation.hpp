@@ -38,7 +38,14 @@ struct PrototypeSnapshot {
     float wearer_heading_deg{0.0F};
     float drone_x_m{12.0F};
     float drone_y_m{9.0F};
+    float drone_altitude_m{10.0F};
+    float drone_heading_deg{0.0F};
+    float drone_speed_mps{0.0F};
+    float drone_battery_pct{100.0F};
     bool drone_scanning{true};
+    bool drone_source_connected{false};
+    std::uint64_t drone_feed_age_ms{0};
+    std::string drone_mission{"SIMULATED FIELD SWEEP"};
     bool feed_stale{false};
     std::string tracked_contact;
     bool tracking_active{false};
@@ -54,6 +61,11 @@ public:
     explicit PrototypeSimulation(std::string scenario = "calm");
 
     void tick();
+    bool ingest_drone_telemetry(float x_m, float y_m, float altitude_m,
+                                float heading_deg, float speed_mps,
+                                float battery_pct, bool scanning,
+                                const std::string& mission,
+                                std::uint64_t source_timestamp_ms);
     bool set_scenario(const std::string& scenario);
     bool track_contact(const std::string& name);
     void stop_tracking();
@@ -62,9 +74,12 @@ public:
 private:
     void reset_entities_locked();
     void update_alerts_locked();
+    void update_drone_link_locked();
 
     mutable std::mutex mutex_;
     PrototypeSnapshot state_;
+    std::uint64_t drone_last_received_ms_{0};
+    bool external_drone_feed_seen_{false};
 };
 
 } // namespace airball
