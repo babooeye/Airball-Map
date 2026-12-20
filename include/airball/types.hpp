@@ -24,8 +24,7 @@ enum class BackpackLightState {
     Launching,
     Landing,
     WornStealth,
-    PoweredOff,
-    Fault
+    PoweredOff
 };
 
 struct DockInputs {
