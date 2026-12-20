@@ -104,12 +104,13 @@ Health endpoint: http://HUB-VM-IP:47821/api/health
 - **airball_glasses** — AR glasses client scaffold.
 - The separate companion-computer utility is intended only for software/firmware updates and contact storage; it is not another drone controller or fleet manager.
 
-## Dock lighting reference
+## Backpack design and underglow
 
-- Blue solid: packed / standby.
-- Orange flashing: launch workflow, panel movement, clearance confirmation and readiness validation.
-- Green solid: aircraft confirmed clear, panels closed and locked, mapper healthy, glasses connected and minimap streaming.
-- Red flashing: fault or safety interlock failure.
+The backpack is the portable drone dock and processing hub. The AR glasses are worn separately. See [the backpack specification](docs/BACKPACK_SPEC.md).
+
+Agreed underglow states: solid green = systems online; solid orange = launch or landing primed and awaiting confirmation; flashing orange = launch or landing/docking in progress; completely off = backpack worn (stealth mode). Orange is direction-neutral; the glasses HUD identifies launch versus landing. Wearing the backpack inhibits bay actuation. Setting it down never triggers automatic launch or landing.
+
+The C++ BackpackLightState / backpack_light_for() mapping is unit-tested. It is a software output model only; no physical LED, wear sensor, latch, actuator, or aircraft driver is connected.
 
 ## Development status and safety
 
