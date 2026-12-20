@@ -117,3 +117,18 @@ Please return:
 - panel/actuator and aircraft safety-interlock plan;
 - bench/HIL test plan, expected failure behavior and sign-off criteria;
 - a list of features that must remain disabled until individually validated.
+
+
+## Backpack product update
+
+The intended product is a compact backpack that acts as the single-drone dock and onboard processing hub. The AR glasses are separate and worn independently. The drone is housed in a protected bay, deploys after explicit operator confirmation and validated preflight, and the backpack closes only after independent clearance sensing. Landing/recovery is the reverse sequence; closure requires positive landing/capture confirmation.
+
+The underglow software contract is implemented in BackpackLightState and backpack_light_for():
+- Solid green: systems online.
+- Solid orange: launch or landing primed, awaiting operator confirmation.
+- Flashing orange: launch or landing/docking sequence underway.
+- Completely off: backpack worn, stealth mode.
+
+The orange indication is intentionally direction-neutral. The separate glasses HUD must label whether launch or landing is primed/in progress. Wear detection must inhibit bay actuation. Setting the backpack down is never sufficient authorization to launch or land.
+
+See BACKPACK_SPEC.md for the complete product and integration requirements. These are design/software specifications only; no physical LED controller, wear sensor, enclosure actuator, latch sensor, autopilot, or glasses SDK is integrated yet.
