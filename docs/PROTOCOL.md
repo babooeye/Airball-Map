@@ -7,6 +7,7 @@ The C++ airball_hub serves the browser UI and a small HTTP API. This is a develo
 - GET /api/health — reports whether the hub is responding.
 - GET /api/state — returns the shared simulation snapshot.
 - POST /api/command — accepts an allow-listed simulation or demo-contact command.
+- POST /api/drone/telemetry — accepts bounded, SIMULATION-mode aircraft telemetry from airball_drone_sim.
 - GET / — dock console page.
 - GET /glasses — glasses field HUD page.
 
@@ -19,13 +20,23 @@ The server binds to 0.0.0.0 by default on TCP 47821. Each request uses HTTP/1.1 
 - timestamp_ms and feed_age_ms: frame time and simulated data age.
 - feed_stale: stale-data validity indicator.
 - wearer: origin (0,0), heading in degrees.
-- drone: the single drone's position relative to the wearer and scan state.
+- drone: the single drone's relative position, altitude, heading, speed, battery, scan state, mission label, source connection and feed age.
 - entities: synthetic cars, animals and named contacts with relative X/Y positions, velocity, confidence and demo-contact flags.
 - tracking: active selection and the synthetic authorization flag.
 - alerts: simulated approach warnings, bearing, range and confidence.
 - scenario: current shared simulation scenario.
 
 Coordinate convention: X increases east, Y increases north, the wearer is at (0,0), and bearing is clockwise from north.
+
+## Drone telemetry publisher
+
+The standalone C++ airball_drone_sim process sends one HTTP POST every 100 ms to /api/drone/telemetry. The hub accepts only payloads with mode=SIMULATION and bounded numeric fields. Positions are relative to the wearer (east +X, north +Y); altitude is in meters, heading is degrees clockwise from north, speed is meters/second, and battery is a percentage. The hub considers this source disconnected after 1.5 seconds without a received update. This is a demo freshness indicator and not a production failsafe.
+
+Example shape:
+
+    {"mode":"SIMULATION","source_seq":120,"source_timestamp_ms":1770000000000,"x_m":12.3,"y_m":-8.0,"altitude_m":11.4,"heading_deg":90.0,"speed_mps":4.5,"battery_pct":99.0,"scanning":true,"mission":"FIELD GRID SWEEP"}
+
+The hub timestamps receipt locally for freshness so small VM clock differences do not make a fresh message appear stale.
 
 ## Commands
 
@@ -44,4 +55,4 @@ Unknown scenarios and contacts are rejected. The allow-listed synthetic contacts
 
 ## Production requirements not implemented
 
-This demo does not authenticate clients, encrypt traffic, persist contact records, verify real identity/consent, ingest sensor streams, or enforce production alert policy. Do not put sensitive or real-person data on this service. For any production device protocol, add authenticated transport, replay protection, signed/versioned messages, monotonic timestamps, clock synchronization, rate limits, schema validation and explicit permission/consent enforcement.
+This demo does not authenticate clients, encrypt traffic, persist contact records, verify real identity/consent, ingest real sensor streams, or enforce production alert policy. The unauthenticated telemetry endpoint accepts only the explicitly labelled synthetic SIMULATION mode but is still intended only for an isolated trusted VM network. Do not put sensitive or real-person data on this service. For any production device protocol, add authenticated transport, replay protection, signed/versioned messages, monotonic timestamps, clock synchronization, rate limits, schema validation and explicit permission/consent enforcement.
