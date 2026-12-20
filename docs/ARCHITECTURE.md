@@ -22,7 +22,7 @@ A single physical button begins the automatic sequence. It does not directly arm
 
 The wearer is always at the center of the radar. The single drone is plotted at its relative bearing and range with an orange marker and animated expanding ping rings while scanning. People/contacts and other detected objects use distinct markers around the wearer. The drone is not the radar origin.
 
-Named contact cues must resolve against authorized contacts. Person tracking must be consent-based and visible. Detection and proximity alerts must include timestamps and confidence where available; stale data must be clearly marked. An approaching-object alert is a detection cue, not a guarantee of collision.
+Named contact cues must resolve against authorized contacts. Person tracking must be consent-based and visible. Detection and proximity alerts must include timestamps and confidence where available; stale data must be clearly marked. The dock and glasses show high-priority notification banners for urgent events. An approaching-person/object alert is a measured movement cue, not a statement of hostile intent or a guarantee of collision. Instructional language such as SEEK COVER may be emitted only for a configured safety condition supported by sufficiently fresh sensor evidence; otherwise use neutral wording such as CONTACT APPROACHING — CHECK SURROUNDINGS. Preview alerts must be visibly marked simulated.
 
 ## Interfaces
 
