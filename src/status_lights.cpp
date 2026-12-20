@@ -35,8 +35,6 @@ LightPattern backpack_light_for(BackpackLightState state) noexcept {
     case BackpackLightState::WornStealth:
     case BackpackLightState::PoweredOff:
         return {LightColor::Off, LightMode::Solid};
-    case BackpackLightState::Fault:
-        return {LightColor::Red, LightMode::Flashing};
     }
     return {LightColor::Red, LightMode::Flashing};
 }
