@@ -2,19 +2,27 @@
 
 The Go project and its README are behavior/design references. This repository is a cleaner C++ implementation, not a line-by-line language port.
 
-The hardware is still being designed. Stable interfaces come first; board-specific pins, buses, motors, sensors, radios, and display drivers remain undecided.
+The hardware is still being designed. Stable interfaces come first; board-specific pins, buses, motors, sensors, radios, and display drivers remain undecided. The system has exactly one drone; this is not a multi-drone or fleet-management platform.
 
 ## Three programs
 
 - **airball_drone** runs on the aircraft companion computer. It will bridge autopilot telemetry, high-level mission requests, and sensor feeds. The autopilot remains responsible for stabilization and motor control.
 - **airball_dock** runs on the backpack computer. It owns launch authorization, four-panel deployment/closure requests, status LEDs, front display, mapping pipeline coordination, and minimap forwarding.
-- **airball_glasses** runs on the glasses device. It will receive versioned minimap frames and render the map and tracked-object labels.
+- **airball_glasses** runs on the glasses device. It will receive versioned minimap frames and render the wearer-centered corner radar, tracked-object labels, scan indicator, and alerts.
+
+A separate companion computer utility is for software/firmware updates and contact storage/management only. It connects to the dock but is not a flight controller and does not operate a second drone.
 
 ## Dock workflow
 
 PACKED -> GROUND_VERIFICATION -> PANEL_DEPLOYMENT -> AWAITING_LAUNCH_READY -> LAUNCHING -> CONFIRMING_CLEARANCE -> FOLDING_PANELS -> WEARABLE_VALIDATION -> WEARABLE_READY
 
 A single physical button begins the automatic sequence. It does not directly arm motors. Green is shown only when the aircraft is confirmed airborne and clear, panels are confirmed closed and locked, mapper is healthy, glasses are connected, and a minimap frame has successfully streamed.
+
+## Person-centered radar
+
+The wearer is always at the center of the radar. The single drone is plotted at its relative bearing and range with an orange marker and animated expanding ping rings while scanning. People/contacts and other detected objects use distinct markers around the wearer. The drone is not the radar origin.
+
+Named contact cues must resolve against authorized contacts. Person tracking must be consent-based and visible. Detection and proximity alerts must include timestamps and confidence where available; stale data must be clearly marked. An approaching-object alert is a detection cue, not a guarantee of collision.
 
 ## Interfaces
 
