@@ -117,4 +117,4 @@ The VM prototype validates software distribution, a separate simulated aircraft 
 
 Before hardware work, add authenticated transports, real sensor adapters, timestamp/clock validation, data-age limits, contact permissions, alert confidence policy and hardware-in-the-loop tests. Real flight must remain under an independently configured autopilot with validated arming checks, geofencing and failsafes. Never connect unverified code to live propellers.
 
-See docs/VM_TESTING.md, docs/PROTOCOL.md, docs/ARCHITECTURE.md, docs/GUI.md, docs/SAFETY.md and docs/HARDWARE_BRINGUP.md.
+For hardware-engineer review, start with docs/HARDWARE_HANDOFF.md. See also docs/VM_TESTING.md, docs/PROTOCOL.md, docs/ARCHITECTURE.md, docs/GUI.md, docs/SAFETY.md and docs/HARDWARE_BRINGUP.md.
