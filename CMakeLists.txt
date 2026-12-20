@@ -26,6 +26,26 @@ target_link_libraries(airball_drone PRIVATE airball_core)
 add_executable(airball_glasses src/glasses_main.cpp)
 target_link_libraries(airball_glasses PRIVATE airball_core)
 
+# Cross-platform LAN simulator hub used to test dock and glasses clients in separate VMs.
+add_library(airball_prototype_core src/prototype_simulation.cpp)
+target_include_directories(airball_prototype_core PUBLIC include)
+if(MSVC)
+    target_compile_options(airball_prototype_core PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(airball_prototype_core PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+add_executable(airball_hub src/prototype_server.cpp)
+target_link_libraries(airball_hub PRIVATE airball_prototype_core)
+if(WIN32)
+    target_link_libraries(airball_hub PRIVATE ws2_32)
+endif()
+
+# Copy browser UI next to build outputs so the hub can run from the build directory.
+file(COPY ${CMAKE_SOURCE_DIR}/web DESTINATION ${CMAKE_BINARY_DIR})
+install(TARGETS airball_hub RUNTIME DESTINATION .)
+install(DIRECTORY web DESTINATION .)
+
 # Optional graphical applications. Core builds do not require Qt.
 find_package(Qt6 COMPONENTS Widgets QUIET)
 if(Qt6_FOUND)
@@ -44,3 +64,7 @@ enable_testing()
 add_executable(airball_tests tests/dock_state_machine_tests.cpp)
 target_link_libraries(airball_tests PRIVATE airball_core)
 add_test(NAME airball_state_machine COMMAND airball_tests)
+
+add_executable(airball_prototype_tests tests/prototype_simulation_tests.cpp)
+target_link_libraries(airball_prototype_tests PRIVATE airball_prototype_core)
+add_test(NAME airball_prototype_simulation COMMAND airball_prototype_tests)
