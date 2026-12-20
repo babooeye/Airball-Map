@@ -34,72 +34,72 @@ int main() {
 
     DockStateMachine dock;
     CHECK(dock.state() == DockState::Packed);
-    assert(status_light_for(dock.state()).color == LightColor::Blue);
+    CHECK(status_light_for(dock.state()).color == LightColor::Blue);
 
     auto in = safe_ground();
     in.launch_button_pressed = true;
     dock.update(in);
-    assert(dock.state() == DockState::GroundVerification);
+    CHECK(dock.state() == DockState::GroundVerification);
 
     in.launch_button_pressed = false;
     in.level_ok = false;
     auto actions = dock.update(in);
-    assert(dock.state() == DockState::GroundVerification);
-    assert(actions.panel_command == PanelCommand::None);
+    CHECK(dock.state() == DockState::GroundVerification);
+    CHECK(actions.panel_command == PanelCommand::None);
 
     in.level_ok = true;
     actions = dock.update(in);
-    assert(dock.state() == DockState::PanelDeployment);
-    assert(actions.panel_command == PanelCommand::Open);
+    CHECK(dock.state() == DockState::PanelDeployment);
+    CHECK(actions.panel_command == PanelCommand::Open);
 
     in.panels_open = true;
     in.panels_locked_open = true;
     dock.update(in);
-    assert(dock.state() == DockState::AwaitingLaunchReady);
-    assert(status_light_for(dock.state()).color == LightColor::Orange);
-    assert(status_light_for(dock.state()).mode == LightMode::Flashing);
+    CHECK(dock.state() == DockState::AwaitingLaunchReady);
+    CHECK(status_light_for(dock.state()).color == LightColor::Orange);
+    CHECK(status_light_for(dock.state()).mode == LightMode::Flashing);
 
     in.flight_controller_preflight_ok = false;
     actions = dock.update(in);
-    assert(dock.state() == DockState::AwaitingLaunchReady);
-    assert(actions.flight_command == FlightCommand::None);
+    CHECK(dock.state() == DockState::AwaitingLaunchReady);
+    CHECK(actions.flight_command == FlightCommand::None);
 
     in.flight_controller_preflight_ok = true;
     actions = dock.update(in);
-    assert(dock.state() == DockState::Launching);
-    assert(actions.launch_request_issued);
+    CHECK(dock.state() == DockState::Launching);
+    CHECK(actions.launch_request_issued);
 
     in.aircraft_airborne = true;
     dock.update(in);
-    assert(dock.state() == DockState::ConfirmingClearance);
+    CHECK(dock.state() == DockState::ConfirmingClearance);
 
     in.aircraft_clear_of_dock = true;
     actions = dock.update(in);
-    assert(dock.state() == DockState::FoldingPanels);
-    assert(actions.panel_command == PanelCommand::Close);
+    CHECK(dock.state() == DockState::FoldingPanels);
+    CHECK(actions.panel_command == PanelCommand::Close);
 
     in.panels_closed = true;
     in.panels_locked_closed = true;
     dock.update(in);
-    assert(dock.state() == DockState::WearableValidation);
+    CHECK(dock.state() == DockState::WearableValidation);
 
     in.mapper_healthy = true;
     in.glasses_connected = true;
     in.minimap_streaming = true;
     dock.update(in);
-    assert(dock.state() == DockState::WearableReady);
-    assert(status_light_for(dock.state()).color == LightColor::Green);
-    assert(status_light_for(dock.state()).mode == LightMode::Solid);
+    CHECK(dock.state() == DockState::WearableReady);
+    CHECK(status_light_for(dock.state()).color == LightColor::Green);
+    CHECK(status_light_for(dock.state()).mode == LightMode::Solid);
 
     in.minimap_streaming = false;
     actions = dock.update(in);
-    assert(dock.state() == DockState::Fault);
-    assert(status_light_for(dock.state()).color == LightColor::Red);
+    CHECK(dock.state() == DockState::Fault);
+    CHECK(status_light_for(dock.state()).color == LightColor::Red);
 
     in.aircraft_airborne = false;
     in.reset_button_pressed = true;
     dock.update(in);
-    assert(dock.state() == DockState::Packed);
+    CHECK(dock.state() == DockState::Packed);
 
     in.reset_button_pressed = false;
     in.launch_button_pressed = true;
@@ -107,10 +107,10 @@ int main() {
     in.launch_button_pressed = false;
     in.emergency_stop = true;
     actions = dock.update(in);
-    assert(dock.state() == DockState::Fault);
-    assert(actions.panel_command == PanelCommand::None);
-    assert(actions.flight_command == FlightCommand::None);
-    assert(actions.stop_panel_motion);
+    CHECK(dock.state() == DockState::Fault);
+    CHECK(actions.panel_command == PanelCommand::None);
+    CHECK(actions.flight_command == FlightCommand::None);
+    CHECK(actions.stop_panel_motion);
 
     std::cout << "All Airball-Map tests passed.\n";
     return 0;
