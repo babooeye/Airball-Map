@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cctype>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 namespace airball {
@@ -71,10 +72,56 @@ void PrototypeSimulation::update_alerts_locked() {
     }
 }
 
+void PrototypeSimulation::update_drone_link_locked() {
+    if (!external_drone_feed_seen_) {
+        state_.drone_source_connected = false;
+        state_.drone_feed_age_ms = 0;
+        return;
+    }
+    const auto now = now_ms();
+    state_.drone_feed_age_ms = now >= drone_last_received_ms_
+        ? now - drone_last_received_ms_ : 0;
+    state_.drone_source_connected = state_.drone_feed_age_ms <= 1500U;
+    if (!state_.drone_source_connected) state_.drone_scanning = false;
+}
+
+bool PrototypeSimulation::ingest_drone_telemetry(
+    float x_m, float y_m, float altitude_m, float heading_deg,
+    float speed_mps, float battery_pct, bool scanning,
+    const std::string& mission, std::uint64_t source_timestamp_ms) {
+    const auto finite = [](float value) { return std::isfinite(value); };
+    if (!finite(x_m) || !finite(y_m) || !finite(altitude_m) ||
+        !finite(heading_deg) || !finite(speed_mps) || !finite(battery_pct) ||
+        std::fabs(x_m) > 100.0F || std::fabs(y_m) > 100.0F ||
+        altitude_m < 0.0F || altitude_m > 120.0F ||
+        heading_deg < 0.0F || heading_deg >= 360.0F ||
+        speed_mps < 0.0F || speed_mps > 25.0F ||
+        battery_pct < 0.0F || battery_pct > 100.0F ||
+        mission.empty() || mission.size() > 48 || source_timestamp_ms == 0) {
+        return false;
+    }
+
+    std::lock_guard lock(mutex_);
+    state_.drone_x_m = x_m;
+    state_.drone_y_m = y_m;
+    state_.drone_altitude_m = altitude_m;
+    state_.drone_heading_deg = heading_deg;
+    state_.drone_speed_mps = speed_mps;
+    state_.drone_battery_pct = battery_pct;
+    state_.drone_scanning = scanning;
+    state_.drone_mission = mission;
+    state_.sequence = std::max(state_.sequence, source_timestamp_ms % 1000000000U);
+    drone_last_received_ms_ = now_ms();
+    external_drone_feed_seen_ = true;
+    update_drone_link_locked();
+    return true;
+}
+
 void PrototypeSimulation::tick() {
     std::lock_guard lock(mutex_);
     constexpr float dt = 0.10F; // 10 Hz demo update.
     ++state_.sequence;
+    update_drone_link_locked();
     if (state_.scenario == "stale") {
         // Freeze the last known positions and keep their source timestamp old.
         state_.feed_age_ms = 3200U;
@@ -88,11 +135,19 @@ void PrototypeSimulation::tick() {
         entity.y_m += entity.vy_mps * dt;
     }
 
-    // Rotate the single drone marker slowly so its changing relative position
-    // is obvious during a multi-screen test. This is a map-only simulation.
-    const float angle = static_cast<float>(state_.sequence) * 0.012F;
-    state_.drone_x_m = 12.0F + std::sin(angle) * 1.8F;
-    state_.drone_y_m = 9.0F + std::cos(angle) * 1.3F;
+    // Fallback animation keeps the dock preview useful when the separate
+    // drone-simulator process is not connected.
+    if (!external_drone_feed_seen_) {
+        const float angle = static_cast<float>(state_.sequence) * 0.012F;
+        state_.drone_x_m = 12.0F + std::sin(angle) * 1.8F;
+        state_.drone_y_m = 9.0F + std::cos(angle) * 1.3F;
+        state_.drone_altitude_m = 10.0F + std::sin(angle * 0.3F) * 1.5F;
+        state_.drone_heading_deg = std::fmod(angle * 57.29578F + 360.0F, 360.0F);
+        state_.drone_speed_mps = 3.5F;
+        state_.drone_battery_pct = 98.0F;
+        state_.drone_mission = "HUB FALLBACK PATH";
+        state_.drone_scanning = true;
+    }
     state_.timestamp_ms = now_ms();
     state_.feed_age_ms = 0U;
     state_.feed_stale = false;
@@ -171,6 +226,13 @@ void PrototypeSimulation::stop_tracking() {
 PrototypeSnapshot PrototypeSimulation::snapshot() const {
     std::lock_guard lock(mutex_);
     PrototypeSnapshot copy = state_;
+    if (external_drone_feed_seen_) {
+        const auto now = now_ms();
+        copy.drone_feed_age_ms = now >= drone_last_received_ms_
+            ? now - drone_last_received_ms_ : 0;
+        copy.drone_source_connected = copy.drone_feed_age_ms <= 1500U;
+        if (!copy.drone_source_connected) copy.drone_scanning = false;
+    }
     if (copy.scenario == "stale") {
         copy.timestamp_ms = copy.timestamp_ms > copy.feed_age_ms
             ? copy.timestamp_ms - copy.feed_age_ms : 0U;
