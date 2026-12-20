@@ -9,7 +9,7 @@ Use four VMs for the full distributed prototype:
 - **VM 3 — Dock operator:** opens the dock dashboard in a browser.
 - **VM 4 — Glasses preview:** opens the glasses field HUD in a browser.
 
-The drone simulator sends timestamped position, altitude, heading, speed, battery and scan-state telemetry to the hub at 10 Hz over TCP port 47821. The hub validates and processes that feed, combines it with its synthetic nearby-detection/contact scenario, then provides the same timestamped state to both browser clients. The HUD does not connect directly to the drone process.
+The drone simulator sends timestamped position, altitude, heading, speed, battery and scan-state telemetry to the hub at 10 Hz over TCP port 47821. Each simulator process has its own session ID and increasing packet sequence; the hub rejects duplicates and out-of-order packets within that session. The hub validates and processes that feed, combines it with its synthetic nearby-detection/contact scenario, then provides the same timestamped state to both browser clients. The HUD does not connect directly to the drone process.
 
 If you only have three VMs, the hub and drone simulator can run on the same VM; they remain separate processes.
 
