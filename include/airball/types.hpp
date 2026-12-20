@@ -13,8 +13,20 @@ enum class DockState {
 
 enum class PanelCommand { None, Open, Close };
 enum class FlightCommand { None, RequestTakeoff };
-enum class LightColor { Blue, Orange, Green, Red };
+enum class LightColor { Blue, Orange, Green, Red, Off };
 enum class LightMode { Solid, Flashing };
+
+// Backpack underglow is an external status indicator, not a safety interlock.
+enum class BackpackLightState {
+    SystemsOnline,
+    LaunchPrimed,
+    LandingPrimed,
+    Launching,
+    Landing,
+    WornStealth,
+    PoweredOff,
+    Fault
+};
 
 struct DockInputs {
     bool launch_button_pressed{false};
