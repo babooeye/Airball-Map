@@ -54,6 +54,8 @@ For a single-configuration generator such as Ninja or MinGW, the executable may 
 
     ./build/airball_hub --host 0.0.0.0 --port 47821 --scenario calm
 
+Convenience launchers are also included: PowerShell: `.`scripts/start-vm-hub.ps1`; Linux: `./scripts/start-vm-hub.sh`. The shell launcher accepts an optional port and scenario.
+
 The server prints the addresses to open. Find the hub VM's LAN address with ipconfig (Windows) or ip -4 addr (Linux).
 
 ## Connect the other VMs
