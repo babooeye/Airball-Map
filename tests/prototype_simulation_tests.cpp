@@ -15,7 +15,7 @@ int main() {
 
     CHECK(simulation.ingest_drone_telemetry(
         14.0F, -8.0F, 11.5F, 90.0F, 4.5F, 97.0F,
-        true, "FIELD GRID SWEEP", 1770000000000ULL));
+        true, "FIELD GRID SWEEP", "sim-session-a", 1U, 1770000000000ULL));
     state = simulation.snapshot();
     CHECK(state.drone_source_connected);
     CHECK(state.drone_x_m == 14.0F);
@@ -25,9 +25,24 @@ int main() {
     CHECK(state.drone_speed_mps == 4.5F);
     CHECK(state.drone_battery_pct == 97.0F);
     CHECK(state.drone_mission == "FIELD GRID SWEEP");
+    CHECK(state.drone_source_sequence == 1U);
+    CHECK(!simulation.ingest_drone_telemetry(
+        14.1F, -8.0F, 11.5F, 90.0F, 4.5F, 97.0F,
+        true, "FIELD GRID SWEEP", "sim-session-a", 1U, 1770000000001ULL));
+    CHECK(!simulation.ingest_drone_telemetry(
+        14.1F, -8.0F, 11.5F, 90.0F, 4.5F, 97.0F,
+        true, "FIELD GRID SWEEP", "sim-session-a", 3U, 1770000000000ULL));
+    CHECK(simulation.ingest_drone_telemetry(
+        14.2F, -8.0F, 11.5F, 90.0F, 4.5F, 97.0F,
+        true, "FIELD GRID SWEEP", "sim-session-a", 2U, 1770000000002ULL));
+    CHECK(simulation.ingest_drone_telemetry(
+        14.3F, -8.0F, 11.5F, 90.0F, 4.5F, 97.0F,
+        true, "FIELD GRID SWEEP", "sim-session-b", 1U, 1770000000003ULL));
+    state = simulation.snapshot();
+    CHECK(state.drone_source_sequence == 1U);
     CHECK(!simulation.ingest_drone_telemetry(
         14.0F, -8.0F, 11.5F, 90.0F, 4.5F, 140.0F,
-        true, "INVALID BATTERY", 1770000000001ULL));
+        true, "INVALID BATTERY", "sim-session-b", 2U, 1770000000004ULL));
 
     CHECK(simulation.track_contact("Dustin"));
     state = simulation.snapshot();
