@@ -95,7 +95,14 @@ std::string state_json(const PrototypeSnapshot& state) {
         << json_number(state.wearer_heading_deg) << "},"
         << "\"drone\":{\"x_m\":" << json_number(state.drone_x_m)
         << ",\"y_m\":" << json_number(state.drone_y_m)
-        << ",\"scanning\":" << (state.drone_scanning ? "true" : "false") << "},"
+        << ",\"altitude_m\":" << json_number(state.drone_altitude_m)
+        << ",\"heading_deg\":" << json_number(state.drone_heading_deg)
+        << ",\"speed_mps\":" << json_number(state.drone_speed_mps)
+        << ",\"battery_pct\":" << json_number(state.drone_battery_pct)
+        << ",\"scanning\":" << (state.drone_scanning ? "true" : "false")
+        << ",\"source_connected\":" << (state.drone_source_connected ? "true" : "false")
+        << ",\"feed_age_ms\":" << state.drone_feed_age_ms
+        << ",\"mission\":\"" << json_escape(state.drone_mission) << "\"},"
         << "\"tracking\":{\"active\":" << (state.tracking_active ? "true" : "false")
         << ",\"authorized\":" << (state.tracking_authorized ? "true" : "false")
         << ",\"contact\":\"" << json_escape(state.tracked_contact) << "\"},"
@@ -159,6 +166,37 @@ std::string extract_json_string(const std::string& body, const std::string& key)
         }
     }
     return {};
+}
+
+
+bool extract_json_number(const std::string& body, const std::string& key, double& value) {
+    const std::string needle = "\"" + key + "\"";
+    const auto key_pos = body.find(needle);
+    if (key_pos == std::string::npos) return false;
+    const auto colon = body.find(':', key_pos + needle.size());
+    if (colon == std::string::npos) return false;
+    const auto start = body.find_first_of("-0123456789", colon + 1);
+    if (start == std::string::npos) return false;
+    try {
+        std::size_t consumed = 0;
+        value = std::stod(body.substr(start), &consumed);
+        return consumed > 0;
+    } catch (...) {
+        return false;
+    }
+}
+
+bool extract_json_bool(const std::string& body, const std::string& key, bool& value) {
+    const std::string needle = "\"" + key + "\"";
+    const auto key_pos = body.find(needle);
+    if (key_pos == std::string::npos) return false;
+    const auto colon = body.find(':', key_pos + needle.size());
+    if (colon == std::string::npos) return false;
+    const auto start = body.find_first_not_of(" \t\r\n", colon + 1);
+    if (start == std::string::npos) return false;
+    if (body.compare(start, 4, "true") == 0) { value = true; return true; }
+    if (body.compare(start, 5, "false") == 0) { value = false; return true; }
+    return false;
 }
 
 struct HttpRequest {
@@ -287,6 +325,41 @@ void handle_request(NativeSocket client, const std::string& web_root,
         send_response(client, 200, "application/json", state_json(simulation.snapshot()));
         return;
     }
+    if (request.path == "/api/drone/telemetry") {
+        if (request.method != "POST") {
+            send_response(client, 405, "application/json", "{\"ok\":false,\"error\":\"POST required\"}");
+            return;
+        }
+
+        double x = 0, y = 0, altitude = 0, heading = 0, speed = 0, battery = 0, source_time = 0;
+        bool scanning = false;
+        const std::string mode = extract_json_string(request.body, "mode");
+        const std::string mission = extract_json_string(request.body, "mission");
+        const bool valid =
+            mode == "SIMULATION" &&
+            extract_json_number(request.body, "x_m", x) &&
+            extract_json_number(request.body, "y_m", y) &&
+            extract_json_number(request.body, "altitude_m", altitude) &&
+            extract_json_number(request.body, "heading_deg", heading) &&
+            extract_json_number(request.body, "speed_mps", speed) &&
+            extract_json_number(request.body, "battery_pct", battery) &&
+            extract_json_number(request.body, "source_timestamp_ms", source_time) &&
+            extract_json_bool(request.body, "scanning", scanning) &&
+            source_time > 0.0 && source_time < 9.0e15;
+
+        const bool accepted = valid && simulation.ingest_drone_telemetry(
+            static_cast<float>(x), static_cast<float>(y),
+            static_cast<float>(altitude), static_cast<float>(heading),
+            static_cast<float>(speed), static_cast<float>(battery),
+            scanning, mission, static_cast<std::uint64_t>(source_time));
+
+        const std::string result = accepted
+            ? "{\"ok\":true,\"message\":\"Simulated drone telemetry accepted.\"}"
+            : "{\"ok\":false,\"message\":\"Rejected telemetry: SIMULATION mode and valid bounded fields are required.\"}";
+        send_response(client, accepted ? 200 : 400, "application/json", result);
+        return;
+    }
+
     if (request.path == "/api/command") {
         if (request.method != "POST") {
             send_response(client, 405, "application/json", "{\"ok\":false,\"error\":\"POST required\"}");
@@ -377,6 +450,8 @@ NativeSocket create_listener(const std::string& host, const std::string& port) {
 void print_help() {
     std::cout
         << "Airball-Map VM prototype hub (SIMULATION ONLY)\n\n"
+        << "The separate airball_drone_sim process can publish a synthetic field flight\n"
+        << "to POST /api/drone/telemetry. This hub does not control flight hardware.\n\n"
         << "Usage: airball_hub [--host 0.0.0.0] [--port 47821] "
         << "[--web-root web] [--scenario calm|approach|stale|clear]\n\n"
         << "Open http://<hub-vm-ip>:47821/ for the dock dashboard and\n"
