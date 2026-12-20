@@ -17,6 +17,7 @@ The prototype includes:
 - A person-centered radar with the wearer at the center.
 - A separate C++ drone-simulator process that flies a looping grid pattern over a virtual field.
 - 10 Hz telemetry from that process: position, altitude, heading, speed, battery, mission and scan status.
+- Per-process telemetry session IDs and monotonic sequence checks to reject duplicate or out-of-order packets, while allowing clean simulator restarts.
 - One orange drone marker with animated scan pings, driven by the received drone telemetry.
 - Drone-link freshness detection; the hub marks its feed disconnected after 1.5 seconds without updates.
 - Synthetic nearby detections for a car, duck, Jerry and Dustin.
@@ -70,7 +71,7 @@ On a second VM, run the independent field-flight process and point it at the hub
 
     ./build/airball_drone_sim --hub HUB-VM-IP --port 47821
 
-The process flies a repeatable grid sweep over a virtual field and sends synthetic telemetry at 10 Hz. The hub then distributes that aircraft information to the dock and glasses pages. It cannot connect to or command a real aircraft.
+The process flies a repeatable grid sweep over a virtual field and sends synthetic telemetry at 10 Hz. Each process run gets a fresh session ID; the hub checks packet sequence and timestamp freshness. The hub then distributes that aircraft information to the dock and glasses pages. It cannot connect to or command a real aircraft.
 
 ## Connect the other VMs
 
