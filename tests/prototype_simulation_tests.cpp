@@ -10,7 +10,24 @@ int main() {
     CHECK(state.scenario == "calm");
     CHECK(state.entities.size() == 4);
     CHECK(state.drone_scanning);
+    CHECK(!state.drone_source_connected);
     CHECK(!state.feed_stale);
+
+    CHECK(simulation.ingest_drone_telemetry(
+        14.0F, -8.0F, 11.5F, 90.0F, 4.5F, 97.0F,
+        true, "FIELD GRID SWEEP", 1770000000000ULL));
+    state = simulation.snapshot();
+    CHECK(state.drone_source_connected);
+    CHECK(state.drone_x_m == 14.0F);
+    CHECK(state.drone_y_m == -8.0F);
+    CHECK(state.drone_altitude_m == 11.5F);
+    CHECK(state.drone_heading_deg == 90.0F);
+    CHECK(state.drone_speed_mps == 4.5F);
+    CHECK(state.drone_battery_pct == 97.0F);
+    CHECK(state.drone_mission == "FIELD GRID SWEEP");
+    CHECK(!simulation.ingest_drone_telemetry(
+        14.0F, -8.0F, 11.5F, 90.0F, 4.5F, 140.0F,
+        true, "INVALID BATTERY", 1770000000001ULL));
 
     CHECK(simulation.track_contact("Dustin"));
     state = simulation.snapshot();
