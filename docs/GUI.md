@@ -19,6 +19,10 @@ The interface is an icon-first field display, not a table of raw telemetry. It i
 
 The glasses preview models a field view with a small radar HUD in the corner. The wearer remains at the radar center. The drone is an orange, pinging marker at its actual relative bearing/range; it is not the center of the radar. Nearby people and objects appear around the wearer, not in a fleet-management list.
 
+## Browser VM prototype
+
+The browser dock dashboard and glasses HUD are served by the C++ `airball_hub`. Both poll the same snapshot endpoint and share scenario and demo-contact state. The HUD can therefore be tested in another VM without installing Qt. The optional Qt native previews remain development scaffolds.
+
 ## Preview and live-data rules
 
 The current drawings and the Dustin alert are illustrative only. The UI must say that the feed is disconnected or simulated until authenticated, timestamped position and detection data actually arrives. Never present sample markers as live observations. Stale or low-confidence detections must be visibly distinguished from current detections.
