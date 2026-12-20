@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cctype>
 #include <cmath>
 #include <utility>
 
@@ -124,14 +125,18 @@ bool PrototypeSimulation::set_scenario(const std::string& scenario) {
 }
 
 bool PrototypeSimulation::track_contact(const std::string& name) {
+    std::string normalized = name;
+    std::transform(normalized.begin(), normalized.end(), normalized.begin(),
+        [](unsigned char ch) { return static_cast<char>(std::toupper(ch)); });
+
     std::lock_guard lock(mutex_);
     const auto it = std::find_if(state_.entities.begin(), state_.entities.end(),
-        [&name](const PrototypeEntity& entity) {
-            return entity.is_contact && entity.label == name &&
+        [&normalized](const PrototypeEntity& entity) {
+            return entity.is_contact && entity.label == normalized &&
                    entity.consented_demo_contact;
         });
     if (it == state_.entities.end()) return false;
-    state_.tracked_contact = name;
+    state_.tracked_contact = it->label;
     state_.tracking_active = true;
     state_.tracking_authorized = true;
     return true;
