@@ -34,9 +34,9 @@ The standalone C++ airball_drone_sim process sends one HTTP POST every 100 ms to
 
 Example shape:
 
-    {"mode":"SIMULATION","source_seq":120,"source_timestamp_ms":1770000000000,"x_m":12.3,"y_m":-8.0,"altitude_m":11.4,"heading_deg":90.0,"speed_mps":4.5,"battery_pct":99.0,"scanning":true,"mission":"FIELD GRID SWEEP"}
+    {"mode":"SIMULATION","source_session":"1770000000000-123456789","source_seq":120,"source_timestamp_ms":1770000000000,"x_m":12.3,"y_m":-8.0,"altitude_m":11.4,"heading_deg":90.0,"speed_mps":4.5,"battery_pct":99.0,"scanning":true,"mission":"FIELD GRID SWEEP"}
 
-The hub timestamps receipt locally for freshness so small VM clock differences do not make a fresh message appear stale.
+Each simulator process creates a new source_session value and increments source_seq for every packet. The hub rejects duplicate or out-of-order sequence numbers within a session and rejects repeated or older source timestamps. A restarted simulator can therefore begin again at sequence 1 under its new session. The hub timestamps receipt locally for freshness so small VM clock differences do not make a fresh message appear stale.
 
 ## Commands
 
