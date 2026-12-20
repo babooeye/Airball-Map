@@ -41,6 +41,31 @@ QFrame* make_card(const QString& icon, const QString& heading,
     return frame;
 }
 
+
+QFrame* make_alert_banner() {
+    auto* frame = new QFrame;
+    frame->setObjectName("alertBanner");
+    frame->setStyleSheet(
+        "QFrame#alertBanner{background:#352519;border:1px solid #B8752D;border-radius:13px;}"
+        "QLabel{background:transparent;}");
+    auto* layout = new QHBoxLayout(frame);
+    layout->setContentsMargins(16, 11, 16, 11);
+    layout->setSpacing(12);
+
+    layout->addWidget(make_label("⚠", "color:#FFC15B;font-size:25px;font-weight:900;"));
+    auto* message = new QVBoxLayout;
+    message->setSpacing(3);
+    message->addWidget(make_label("DUSTIN APPROACHING",
+        "color:#FFF0D8;font-size:15px;font-weight:900;letter-spacing:1px;"));
+    message->addWidget(make_label("SEEK COVER  ·  DEMO ALERT ONLY",
+        "color:#FFC15B;font-size:11px;font-weight:800;letter-spacing:1px;"));
+    layout->addLayout(message, 1);
+    layout->addWidget(make_label("SIMULATED",
+        "color:#FFD99B;background:#52351F;border:1px solid #8E5B2D;"
+        "border-radius:8px;padding:7px 9px;font-size:9px;font-weight:900;"));
+    return frame;
+}
+
 class MapPreview final : public QFrame {
 public:
     explicit MapPreview(QWidget* parent = nullptr) : QFrame(parent) {
@@ -250,6 +275,7 @@ DashboardWindow::DashboardWindow(QWidget* parent) : QMainWindow(parent) {
     ledLayout->addWidget(make_label("BLUE / SOLID", "color:#8EA3B9;font-size:10px;font-weight:800;"));
     heroLayout->addWidget(led);
     content->addWidget(hero);
+    content->addWidget(make_alert_banner());
 
     auto* grid = new QGridLayout;
     grid->setSpacing(12);
