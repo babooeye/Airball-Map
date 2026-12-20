@@ -25,6 +25,12 @@ target_link_libraries(airball_dock PRIVATE airball_core)
 add_executable(airball_drone src/drone_main.cpp)
 target_link_libraries(airball_drone PRIVATE airball_core)
 
+# Standalone field-flight simulator that publishes telemetry to airball_hub.
+add_executable(airball_drone_sim src/drone_sim_main.cpp)
+if(WIN32)
+    target_link_libraries(airball_drone_sim PRIVATE ws2_32)
+endif()
+
 add_executable(airball_glasses src/glasses_main.cpp)
 target_link_libraries(airball_glasses PRIVATE airball_core)
 
@@ -45,7 +51,7 @@ endif()
 
 # Copy browser UI next to build outputs so the hub can run from the build directory.
 file(COPY ${CMAKE_SOURCE_DIR}/web DESTINATION ${CMAKE_BINARY_DIR})
-install(TARGETS airball_hub RUNTIME DESTINATION .)
+install(TARGETS airball_hub airball_drone_sim RUNTIME DESTINATION .)
 install(DIRECTORY web DESTINATION .)
 
 # Optional graphical applications. Core builds do not require Qt.
