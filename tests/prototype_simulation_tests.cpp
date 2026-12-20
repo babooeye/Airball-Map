@@ -37,11 +37,17 @@ int main() {
     CHECK(state.feed_stale);
     CHECK(state.feed_age_ms >= 3000);
     CHECK(state.alerts.empty());
+    const auto stale_dustin = state.entities.back().x_m;
+    simulation.tick();
+    state = simulation.snapshot();
+    CHECK(state.entities.back().x_m == stale_dustin);
+    CHECK(state.feed_stale);
 
     CHECK(simulation.set_scenario("clear"));
     state = simulation.snapshot();
     CHECK(state.alerts.empty());
     for (const auto& entity : state.entities) CHECK(entity.label != "DUSTIN");
+    CHECK(!state.tracking_active);
 
     simulation.stop_tracking();
     state = simulation.snapshot();
