@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09121d"><title>Airball-Map · Dock Console</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/radar.js" defer></script><script src="/app.js" defer></script>
+</head>
+<body class="dock-page">
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/"><span class="brand-mark">A</span><span><strong>AIRBALL</strong><small>MAP SYSTEM</small></span></a>
+      <div class="side-label">FIELD SYSTEM</div>
+      <a class="nav-link active" href="/">◫ <span>Dock overview</span></a>
+      <a class="nav-link" href="/glasses">⌖ <span>Glasses preview</span></a>
+      <div class="sidebar-bottom"><span class="live-dot"></span><span>SIMULATION BUILD</span><p>All people, objects and alerts are synthetic demo data.</p></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div><div class="eyebrow">ONE DRONE · WEARER-CENTERED AWARENESS</div><h1>Dock overview</h1><p class="subhead">Shared live simulation for dock and glasses test clients.</p></div><div class="connection-pill" id="connectionPill"><span class="live-dot"></span><span>CONNECTING</span></div></header>
+      <section class="alert-banner hidden" id="alertBanner" role="alert" aria-live="assertive"><div class="alert-icon">⚠</div><div class="alert-copy"><div class="alert-kicker">PROXIMITY WARNING · SIMULATED</div><strong id="alertTitle">CONTACT APPROACHING</strong><span id="alertInstruction">CHECK SURROUNDINGS</span></div><div class="alert-meta" id="alertMeta">DEMO EVENT</div></section>
+      <section class="status-strip">
+        <div class="status-card"><span class="status-icon orange">✦</span><div><small>AIRCRAFT</small><strong id="droneState">ONE DRONE</strong><em id="droneDetail">Waiting for drone simulator</em></div></div>
+        <div class="status-card"><span class="status-icon blue">⌖</span><div><small>RADAR ORIGIN</small><strong>YOU</strong><em>Wearer stays centered</em></div></div>
+        <div class="status-card"><span class="status-icon green">◉</span><div><small>DETECTIONS</small><strong id="detectionCount">—</strong><em>Timestamped demo feed</em></div></div>
+        <div class="status-card"><span class="status-icon purple">▣</span><div><small>GLASSES CLIENTS</small><strong>OPEN /GLASSES</strong><em>Same shared session</em></div></div>
+      </section>
+      <section class="control-row panel"><div class="control-intro"><strong>Scenario controls</strong><span>Change the shared simulation for every connected VM.</span></div><div class="scenario-controls"><button class="scenario-button" data-scenario="calm">Calm</button><button class="scenario-button warning" data-scenario="approach">Approach alert</button><button class="scenario-button" data-scenario="stale">Stale feed</button><button class="scenario-button" data-scenario="clear">Clear contact</button></div></section>
+      <section class="content-grid">
+        <div class="panel radar-panel"><div class="panel-heading"><div><div class="eyebrow">LIVE MAP · LOCAL FRAME</div><h2>Person-centered radar</h2></div><span class="feed-badge" id="feedBadge">SIMULATED</span></div><canvas id="radarCanvas" aria-label="Radar map showing the wearer, drone and nearby demo detections"></canvas><div class="map-legend"><span><i class="legend-dot wearer"></i>You</span><span><i class="legend-dot drone"></i>Drone · scan ping</span><span><i class="legend-dot contact"></i>Contact</span><span><i class="legend-dot object"></i>Object</span></div><div class="map-footnote" id="mapFootnote">Synthetic detections · positions are relative to the wearer.</div></div>
+        <div class="right-stack">
+          <div class="panel contacts-panel"><div class="panel-heading"><div><div class="eyebrow">AUTHORIZED DEMO CONTACTS</div><h2>Contact tracking</h2></div><span class="tiny-icon">◎</span></div>
+            <div class="contact-row"><div class="avatar avatar-amber">D</div><div class="contact-name"><strong>Dustin</strong><small>Consented synthetic contact</small></div><button class="mini-button" data-track="Dustin">Track</button></div>
+            <div class="contact-row"><div class="avatar avatar-violet">J</div><div class="contact-name"><strong>Jerry</strong><small>Consented synthetic contact</small></div><button class="mini-button" data-track="JERRY">Track</button></div>
+            <div class="tracking-status" id="trackingStatus">No contact selected</div><button class="stop-button" id="stopTracking" disabled>Stop tracking</button>
+          </div>
+          <div class="panel detections-panel"><div class="panel-heading"><div><div class="eyebrow">NEARBY</div><h2>Detected around you</h2></div><span class="tiny-icon">⌖</span></div><div id="entityList" class="entity-list"><div class="empty-state">Waiting for simulation feed…</div></div></div>
+          <div class="panel system-panel"><div class="system-line"><span>Simulation sequence</span><strong id="sequenceValue">—</strong></div><div class="system-line"><span>Feed age</span><strong id="feedAgeValue">—</strong></div><div class="system-line"><span>Drone scan</span><strong class="text-orange" id="droneScanValue">WAITING</strong></div></div>
+        </div>
+      </section>
+      <footer class="page-footer">AIRBALL-MAP VM PROTOTYPE · NO REAL AIRCRAFT, CAMERAS, GPS OR LIVE CONTACTS · NOT FOR FLIGHT</footer>
+    </main>
+  </div>
+  <div class="toast hidden" id="toast" role="status"></div>
+</body>
+</html>

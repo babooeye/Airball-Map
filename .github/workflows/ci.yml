@@ -1,0 +1,37 @@
+name: C++ build and tests
+
+on:
+  push:
+    branches: [main, "dev/**"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Check browser scripts
+        run: |
+          node --check web/app.js
+          node --check web/glasses.js
+          node --check web/radar.js
+      - name: Package VM prototype
+        run: cmake --install build --prefix package --config Release
+      - name: Upload VM prototype
+        uses: actions/upload-artifact@v4
+        with:
+          name: airball-vm-prototype-${{ runner.os }}
+          path: package/
+          if-no-files-found: error
