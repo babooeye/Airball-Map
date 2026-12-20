@@ -16,7 +16,7 @@ int main() {
     state = simulation.snapshot();
     CHECK(state.tracking_active);
     CHECK(state.tracking_authorized);
-    CHECK(state.tracked_contact == "Dustin");
+    CHECK(state.tracked_contact == "DUSTIN");
     CHECK(!simulation.track_contact("Unknown"));
 
     CHECK(simulation.set_scenario("approach"));
