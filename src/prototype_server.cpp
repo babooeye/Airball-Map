@@ -35,6 +35,7 @@ static int socket_error() { return WSAGetLastError(); }
 #include <netdb.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 using NativeSocket = int;
 static constexpr NativeSocket kInvalidSocket = -1;
@@ -203,7 +204,9 @@ bool extract_json_uint64(const std::string& body, const std::string& key, std::u
     const auto result = std::from_chars(first, last, parsed);
     if (result.ec != std::errc{} || result.ptr == first) return false;
     const auto end = static_cast<std::size_t>(result.ptr - body.data());
-    if (end < body.size() && body.find_first_not_of(" \t\r\n,}]", end) == end) return false;
+    if (end < body.size() && body[end] != ' ' && body[end] != '\t' &&
+        body[end] != '\r' && body[end] != '\n' && body[end] != ',' &&
+        body[end] != '}' && body[end] != ']') return false;
     value = parsed;
     return true;
 }
