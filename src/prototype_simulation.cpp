@@ -110,7 +110,6 @@ bool PrototypeSimulation::ingest_drone_telemetry(
     state_.drone_battery_pct = battery_pct;
     state_.drone_scanning = scanning;
     state_.drone_mission = mission;
-    state_.sequence = std::max(state_.sequence, source_timestamp_ms % 1000000000U);
     drone_last_received_ms_ = now_ms();
     external_drone_feed_seen_ = true;
     update_drone_link_locked();
