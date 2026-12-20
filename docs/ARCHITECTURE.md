@@ -42,3 +42,10 @@ The initial interfaces live under include/airball. Hardware implementations will
 - app: production wiring, diagnostics, logging, configuration.
 
 No live hardware drivers are included in this first software milestone.
+
+
+## Backpack dock and separate glasses
+
+The backpack is the portable dock and processing hub; the AR glasses are worn separately and connect wirelessly as a distinct client. The drone is stored in a protected bay, deploys only after explicit operator confirmation and validated checks, then the backpack closes only after independent sensors confirm aircraft clearance. Recovery uses the reverse sequence and does not close the bay until positive landing/capture confirmation.
+
+The agreed underglow contract is: solid green = systems online; solid orange = launch or landing primed; flashing orange = launch or landing sequence active; completely off = worn stealth mode. Orange does not encode direction, so the glasses HUD must label LAUNCH READY / LANDING READY and LAUNCHING / LANDING. Wearing inhibits bay actuation. Setting the backpack down never automatically launches or lands the drone. See BACKPACK_SPEC.md.
