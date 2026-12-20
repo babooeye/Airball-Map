@@ -1,0 +1,31 @@
+# Architecture
+
+The Go project and its README are behavior/design references. This repository is a cleaner C++ implementation, not a line-by-line language port.
+
+The hardware is still being designed. Stable interfaces come first; board-specific pins, buses, motors, sensors, radios, and display drivers remain undecided.
+
+## Three programs
+
+- **airball_drone** runs on the aircraft companion computer. It will bridge autopilot telemetry, high-level mission requests, and sensor feeds. The autopilot remains responsible for stabilization and motor control.
+- **airball_dock** runs on the backpack computer. It owns launch authorization, four-panel deployment/closure requests, status LEDs, front display, mapping pipeline coordination, and minimap forwarding.
+- **airball_glasses** runs on the glasses device. It will receive versioned minimap frames and render the map and tracked-object labels.
+
+## Dock workflow
+
+PACKED -> GROUND_VERIFICATION -> PANEL_DEPLOYMENT -> AWAITING_LAUNCH_READY -> LAUNCHING -> CONFIRMING_CLEARANCE -> FOLDING_PANELS -> WEARABLE_VALIDATION -> WEARABLE_READY
+
+A single physical button begins the automatic sequence. It does not directly arm motors. Green is shown only when the aircraft is confirmed airborne and clear, panels are confirmed closed and locked, mapper is healthy, glasses are connected, and a minimap frame has successfully streamed.
+
+## Interfaces
+
+The initial interfaces live under include/airball. Hardware implementations will be added as adapters after component selections are made. The state machine and its tests must remain independent of vendor SDKs.
+
+## Planned directories
+
+- hardware/dock: four panel sensors, actuator controller, physical button, side LED strips, front display.
+- hardware/drone: autopilot telemetry and high-level request adapter.
+- hardware/sensors: LiDAR and thermal drivers with calibration and timestamps.
+- hardware/glasses: wireless transport and glasses rendering SDK.
+- app: production wiring, diagnostics, logging, configuration.
+
+No live hardware drivers are included in this first software milestone.
