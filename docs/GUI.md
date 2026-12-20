@@ -10,7 +10,9 @@ The interface is an icon-first field display, not a table of raw telemetry. It i
 - A person-centered radar preview: the wearer is the center; nearby detections are placed around the wearer by relative bearing and distance.
 - The single drone has a distinct orange marker. Expanding orange ping rings animate around that marker while the drone is scanning.
 - Nearby objects and authorized contacts use separate markers and labels. A named contact cue such as "Track Dustin" must resolve through the authorized contact list; the interface must show whether tracking is active and whether the location feed is fresh.
-- Proximity alerts should distinguish a detected approach from a confirmed collision risk and include direction, estimated range, confidence, and timestamp when those values are available.
+- High-priority proximity alerts appear as a clear banner in both the dock console and glasses field view. Example preview: “DUSTIN APPROACHING ⚠ — SEEK COVER.” The current banner is explicitly marked DEMO/SIMULATED.
+- Live alerts must be based on fresh, timestamped detections and measured movement toward the wearer. Show direction, estimated range, confidence, and source age when available. Do not infer hostile intent from a person's identity or mere presence.
+- Action text such as “SEEK COVER” is reserved for a configured safety condition supported by the sensor system; ordinary approach notifications should use neutral wording such as “CONTACT APPROACHING — CHECK SURROUNDINGS.” Distinguish a detected approach from a confirmed collision risk.
 - A compact launch sequence and LED preview reflect the dock state machine.
 
 ## Glasses display
@@ -19,7 +21,7 @@ The glasses preview models a field view with a small radar HUD in the corner. Th
 
 ## Preview and live-data rules
 
-The current drawings are illustrative only. The UI must say that the feed is disconnected or simulated until authenticated, timestamped position and detection data actually arrives. Never present sample markers as live observations. Stale or low-confidence detections must be visibly distinguished from current detections.
+The current drawings and the Dustin alert are illustrative only. The UI must say that the feed is disconnected or simulated until authenticated, timestamped position and detection data actually arrives. Never present sample markers as live observations. Stale or low-confidence detections must be visibly distinguished from current detections.
 
 ## Companion computer software
 
