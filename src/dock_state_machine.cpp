@@ -8,7 +8,7 @@ void DockStateMachine::enter_fault(const std::string& reason) {
 }
 
 bool DockStateMachine::ground_preconditions_met(const DockInputs& in) const noexcept {
-    return in.ground_contact && in.stationary && in.level_ok &&
+    return in.ground_contact && in.stationary && in.level_ok && !in.aircraft_airborne &&
            in.launch_area_clear && in.battery_ok && in.temperature_ok &&
            in.flight_controller_healthy;
 }
@@ -146,6 +146,7 @@ DockActions DockStateMachine::update(const DockInputs& in) {
         out.panel_command = PanelCommand::None;
         out.flight_command = FlightCommand::None;
         out.launch_request_issued = false;
+        out.stop_panel_motion = true;
         out.status_message = fault_reason_;
     }
     return out;
