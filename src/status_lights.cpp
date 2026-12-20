@@ -36,7 +36,7 @@ LightPattern backpack_light_for(BackpackLightState state) noexcept {
     case BackpackLightState::PoweredOff:
         return {LightColor::Off, LightMode::Solid};
     }
-    return {LightColor::Red, LightMode::Flashing};
+    return {LightColor::Off, LightMode::Solid};
 }
 
 } // namespace airball
