@@ -12,6 +12,10 @@ The hardware is still being designed. Stable interfaces come first; board-specif
 
 A separate companion computer utility is for software/firmware updates and contact storage/management only. It connects to the dock but is not a flight controller and does not operate a second drone.
 
+## Desktop / VM prototype
+
+The C++ `airball_hub` target hosts a deterministic synthetic simulation and serves the dock dashboard and glasses HUD as browser clients. Both views read the same snapshot API so they can be opened from separate VMs on an isolated LAN. The prototype is deliberately separated from the device programs: it does not send flight commands or connect to hardware. See `docs/VM_TESTING.md` and `docs/PROTOCOL.md`.
+
 ## Dock workflow
 
 PACKED -> GROUND_VERIFICATION -> PANEL_DEPLOYMENT -> AWAITING_LAUNCH_READY -> LAUNCHING -> CONFIRMING_CLEARANCE -> FOLDING_PANELS -> WEARABLE_VALIDATION -> WEARABLE_READY
