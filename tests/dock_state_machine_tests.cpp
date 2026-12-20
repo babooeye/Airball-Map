@@ -1,8 +1,9 @@
 #include "airball/dock_state_machine.hpp"
 #include "airball/status_lights.hpp"
-#include <cassert>
 #include <iostream>
 using namespace airball;
+
+#define CHECK(condition) do { if (!(condition)) { std::cerr << "CHECK failed at line " << __LINE__ << ": " #condition << "\\n"; return 1; } } while (false)
 
 static DockInputs safe_ground() {
     DockInputs in;
@@ -20,8 +21,19 @@ static DockInputs safe_ground() {
 }
 
 int main() {
+    // An aircraft already reported airborne must block ground deployment.
+    DockStateMachine airborne_guard;
+    auto airborne_inputs = safe_ground();
+    airborne_inputs.launch_button_pressed = true;
+    airborne_inputs.aircraft_airborne = true;
+    airborne_guard.update(airborne_inputs);
+    auto guarded_actions = airborne_guard.update(airborne_inputs);
+    CHECK(airborne_guard.state() == DockState::GroundVerification);
+    CHECK(guarded_actions.panel_command == PanelCommand::None);
+    CHECK(guarded_actions.flight_command == FlightCommand::None);
+
     DockStateMachine dock;
-    assert(dock.state() == DockState::Packed);
+    CHECK(dock.state() == DockState::Packed);
     assert(status_light_for(dock.state()).color == LightColor::Blue);
 
     auto in = safe_ground();
