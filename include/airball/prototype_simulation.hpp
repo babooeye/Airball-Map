@@ -45,6 +45,7 @@ struct PrototypeSnapshot {
     bool drone_scanning{true};
     bool drone_source_connected{false};
     std::uint64_t drone_feed_age_ms{0};
+    std::uint64_t drone_source_sequence{0};
     std::string drone_mission{"SIMULATED FIELD SWEEP"};
     bool feed_stale{false};
     std::string tracked_contact;
@@ -65,6 +66,8 @@ public:
                                 float heading_deg, float speed_mps,
                                 float battery_pct, bool scanning,
                                 const std::string& mission,
+                                const std::string& source_session,
+                                std::uint64_t source_sequence,
                                 std::uint64_t source_timestamp_ms);
     bool set_scenario(const std::string& scenario);
     bool track_contact(const std::string& name);
@@ -79,6 +82,9 @@ private:
     mutable std::mutex mutex_;
     PrototypeSnapshot state_;
     std::uint64_t drone_last_received_ms_{0};
+    std::string drone_source_session_;
+    std::uint64_t drone_source_sequence_{0};
+    std::uint64_t drone_source_timestamp_ms_{0};
     bool external_drone_feed_seen_{false};
 };
 
